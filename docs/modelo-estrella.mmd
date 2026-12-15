@@ -1,0 +1,82 @@
+---
+title: DWH de movilidad CDMX · constelación de hechos (14-Diciembre-2026)
+config:
+  theme: base
+  fontFamily: "Inter, DejaVu Sans, sans-serif"
+  themeVariables:
+    darkMode: true
+    background: "#11161c"
+    fontFamily: "Inter, Noto Sans, DejaVu Sans, sans-serif"
+    fontSize: "16px"
+    primaryColor: "#1b2630"
+    primaryTextColor: "#e6edf3"
+    primaryBorderColor: "#58a6ff"
+    secondaryColor: "#141b21"
+    tertiaryColor: "#11161c"
+    lineColor: "#8b98a5"
+    titleColor: "#f0883e"
+    attributeBackgroundColorOdd: "#141b21"
+    attributeBackgroundColorEven: "#1b2630"
+  er:
+    layoutDirection: LR
+    entityPadding: 14
+---
+erDiagram
+    dim_sistema ||--o{ dim_linea : "tiene"
+    dim_linea ||--o{ dim_estacion : "tiene"
+    dim_fecha ||--o{ fact_afluencia_estacion : "día"
+    dim_estacion ||--o{ fact_afluencia_estacion : "estación"
+    dim_tipo_pago ||--o{ fact_afluencia_estacion : "pago"
+    dim_fecha ||--o{ fact_afluencia_linea : "día"
+    dim_linea ||--o{ fact_afluencia_linea : "línea"
+    dim_tipo_pago ||--o{ fact_afluencia_linea : "pago"
+
+    fact_afluencia_estacion {
+        integer fecha_id PK, FK "AAAAMMDD"
+        integer estacion_id PK, FK
+        smallint tipo_pago_id PK, FK
+        integer afluencia "pasajeros que entraron"
+    }
+    fact_afluencia_linea {
+        integer fecha_id PK, FK
+        smallint linea_id PK, FK
+        smallint tipo_pago_id PK, FK
+        integer afluencia
+        smallint estaciones "estaciones sumadas (Metro)"
+        boolean es_estimado "traía decimales"
+        text origen "suma de estaciones o fuente"
+    }
+    dim_fecha {
+        integer fecha_id PK
+        date fecha UK
+        smallint anio
+        smallint trimestre
+        smallint mes
+        text nombre_mes
+        smallint dia_semana "1 = lunes"
+        text nombre_dia
+        boolean es_fin_semana
+    }
+    dim_sistema {
+        smallint sistema_id PK
+        text nombre UK "Metro o Metrobús"
+        text operador
+        text modo
+    }
+    dim_linea {
+        smallint linea_id PK
+        smallint sistema_id FK
+        text clave "1 … 12, A, B"
+        text nombre
+    }
+    dim_estacion {
+        integer estacion_id PK
+        smallint linea_id FK
+        text nombre
+        boolean es_correspondencia
+    }
+    dim_tipo_pago {
+        smallint tipo_pago_id PK
+        text nombre UK "Boleto, Prepago, Gratuidad"
+        boolean es_gratuito
+    }

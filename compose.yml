@@ -1,0 +1,42 @@
+# =====================================================================
+#  DWH de movilidad CDMX · afluencia diaria del Metro y del Metrobús
+#
+#  1. Descargar los datos:      ./scripts/descargar.sh
+#  2. Levantar la base:         docker compose up -d      (o podman compose)
+#  3. Correr el ETL:            ./scripts/etl.sh
+#  4. Consultas de análisis:    ./scripts/consultas.sh
+#
+#  PostgreSQL queda en localhost:5450 (usuario y contraseña de prueba en
+#  .env.example). Borrar todo, incluida la base: docker compose down -v
+# =====================================================================
+name: dwh-movilidad
+
+services:
+  db:
+    image: postgres:16.4-alpine
+    container_name: dwh-movilidad-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-movilidad_dw}
+      POSTGRES_USER: ${POSTGRES_USER:-movilidad}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-movilidad_local}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+      TZ: America/Mexico_City
+    ports:
+      - "${DB_PORT:-5450}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Esquema del almacén: se crea solo la primera vez que se levanta el volumen
+      - ./db:/docker-entrypoint-initdb.d:ro
+      # CSV descargados, pasos del ETL y consultas
+      - ./datos:/datos:ro
+      - ./etl:/etl:ro
+      - ./sql:/consultas:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgdata:
+    name: dwh-movilidad-pgdata
